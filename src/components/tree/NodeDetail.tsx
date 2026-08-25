@@ -3,6 +3,28 @@ import { Btn, ModeBadge, ProgressBar, CheckIcon } from '../ui'
 import { findNode, getBreadcrumb, countDone, getStepsForSession } from '../../lib/tree'
 import type { Domain, GroupNode, StepNode } from '../../types'
 
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    })
+  }
+  return (
+    <button onClick={copy} title="Copier le texte"
+      style={{
+        fontSize: 11, padding: '2px 7px', borderRadius: 5, cursor: 'pointer',
+        fontFamily: 'DM Sans, sans-serif', transition: 'all .2s',
+        color: copied ? 'var(--green)' : 'var(--text3)',
+        border: `1px solid ${copied ? '#b8d8c4' : 'var(--border)'}`,
+        background: copied ? 'var(--green-light)' : 'none',
+      }}>
+      {copied ? '✓ Copié' : '⎘ Copier'}
+    </button>
+  )
+}
+
 function StepCard({ step, locked, onToggle, onNote }: {
   step: StepNode; locked: boolean
   onToggle: (id: string) => void; onNote: (id: string, note: string) => void
@@ -17,45 +39,32 @@ function StepCard({ step, locked, onToggle, onNote }: {
       border: `1px solid ${step.done ? '#b8d8c4' : 'var(--border)'}`,
       opacity: locked ? 0.45 : 1,
     }}>
-      {/* Check */}
-      <button
-        onClick={() => !locked && onToggle(step.id)}
-        style={{
-          width: 22, height: 22, borderRadius: 6, flexShrink: 0, marginTop: 1,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .15s',
-          border: `2px solid ${step.done ? 'var(--green)' : 'var(--border2)'}`,
-          background: step.done ? 'var(--green)' : 'transparent',
-          color: '#fff', cursor: locked ? 'not-allowed' : 'pointer',
-        }}
-      >{step.done && <CheckIcon/>}</button>
+      <button onClick={() => !locked && onToggle(step.id)} style={{
+        width: 22, height: 22, borderRadius: 6, flexShrink: 0, marginTop: 1,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all .15s',
+        border: `2px solid ${step.done ? 'var(--green)' : 'var(--border2)'}`,
+        background: step.done ? 'var(--green)' : 'transparent',
+        color: '#fff', cursor: locked ? 'not-allowed' : 'pointer',
+      }}>{step.done && <CheckIcon/>}</button>
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13, fontWeight: 500, color: locked ? 'var(--text3)' : 'var(--text)' }}>
           {step.name}
         </div>
-
         {step.note && !editing && (
-          <div style={{
-            marginTop: 7, fontSize: 11, lineHeight: 1.6, padding: '7px 10px', borderRadius: 6,
-            background: 'var(--bg2)', borderLeft: '2px solid var(--border2)', color: 'var(--text2)',
-          }}>{step.note}</div>
+          <div style={{ marginTop: 7, fontSize: 11, lineHeight: 1.6, padding: '7px 10px', borderRadius: 6, background: 'var(--bg2)', borderLeft: '2px solid var(--border2)', color: 'var(--text2)' }}>
+            {step.note}
+          </div>
         )}
-
         {editing && (
-          <textarea
-            value={noteVal} onChange={e => setNoteVal(e.target.value)}
-            placeholder="Ajouter une note, astuce, conseil..."
-            autoFocus
-            style={{
-              width: '100%', marginTop: 7, padding: '7px 10px', borderRadius: 6, fontSize: 11,
-              background: 'var(--bg2)', border: '1px solid var(--border2)', color: 'var(--text)',
-              fontFamily: 'DM Sans, sans-serif', resize: 'vertical', minHeight: 60, outline: 'none',
-            }}
+          <textarea value={noteVal} onChange={e => setNoteVal(e.target.value)}
+            placeholder="Ajouter une note, astuce, conseil..." autoFocus
+            style={{ width: '100%', marginTop: 7, padding: '7px 10px', borderRadius: 6, fontSize: 11, background: 'var(--bg2)', border: '1px solid var(--border2)', color: 'var(--text)', fontFamily: 'DM Sans, sans-serif', resize: 'vertical', minHeight: 60, outline: 'none' }}
           />
         )}
-
-        <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {locked && <span style={{ fontSize: 10, color: 'var(--text3)' }}>🔒 Étape précédente requise</span>}
+          {!locked && <CopyBtn text={step.name}/>}
           {!locked && !editing && (
             <button onClick={() => { setNoteVal(step.note); setEditing(true) }}
               style={{ fontSize: 11, color: 'var(--text3)', padding: '2px 7px', borderRadius: 5, border: '1px solid var(--border)', cursor: 'pointer', background: 'none', fontFamily: 'DM Sans, sans-serif' }}>
@@ -87,11 +96,10 @@ interface Props {
 
 export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep, onStartSession, onOpenSidebar }: Props) {
   const [newStep, setNewStep] = useState('')
+  const [hideDone, setHideDone] = useState(false)
   const node = useMemo(() => findNode(domain.tree, nodeId), [domain.tree, nodeId])
 
-  if (!node) return (
-    <EmptyContent domain={domain} onOpenSidebar={onOpenSidebar}/>
-  )
+  if (!node) return <EmptyContent domain={domain} onOpenSidebar={onOpenSidebar}/>
 
   const breadcrumb = getBreadcrumb(domain.tree, nodeId) ?? []
 
@@ -109,25 +117,33 @@ export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep
   const { done, total } = countDone(group.children)
   const pct = total ? Math.round(done / total * 100) : 0
   const steps = getStepsForSession(group.children, group.mode)
+  const visibleSteps = hideDone ? steps.filter(s => !s.done) : steps
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '24px 24px 40px', maxWidth: 680, margin: '0 auto', width: '100%' }}>
       <Breadcrumb items={breadcrumb.slice(0, -1)} onOpenSidebar={onOpenSidebar}/>
 
-      {/* Title row */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, margin: '8px 0 16px', flexWrap: 'wrap' }}>
         <h1 style={{ fontFamily: 'Lora, serif', fontSize: 24, fontWeight: 600, color: 'var(--text)' }}>{node.name}</h1>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <ModeBadge mode={group.mode}/>
+          <button onClick={() => setHideDone(h => !h)} style={{
+            fontSize: 11, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
+            fontFamily: 'DM Sans', fontWeight: 500, transition: 'all .15s',
+            background: hideDone ? 'var(--surface3)' : 'transparent',
+            border: `1px solid ${hideDone ? 'var(--border2)' : 'var(--border)'}`,
+            color: hideDone ? 'var(--text)' : 'var(--text3)',
+          }}>
+            {hideDone ? '👁 Tout afficher' : '🙈 Masquer faites'}
+          </button>
           <Btn variant="primary" size="sm" onClick={() => onStartSession(nodeId)}>▶ Séance</Btn>
         </div>
       </div>
 
-      {/* Stats */}
       <div style={{ display: 'flex', gap: 20, marginBottom: 14 }}>
         {[
-          { val: done,    label: 'Validées', color: domain.color },
-          { val: total,   label: 'Total',    color: 'var(--text)' },
+          { val: done, label: 'Validées', color: domain.color },
+          { val: total, label: 'Total', color: 'var(--text)' },
           { val: `${pct}%`, label: 'Progression', color: 'var(--text)' },
         ].map(s => (
           <div key={s.label}>
@@ -138,24 +154,23 @@ export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep
       </div>
       <div style={{ marginBottom: 20 }}><ProgressBar pct={pct} color={domain.color}/></div>
 
-      {/* Steps */}
       <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.06em', color: 'var(--text3)', marginBottom: 10 }}>Étapes</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {steps.map(s => (
+        {visibleSteps.length === 0 && (
+          <div style={{ fontSize: 13, color: 'var(--text3)', padding: '16px 0', textAlign: 'center' }}>
+            Toutes les étapes sont validées 🎉
+          </div>
+        )}
+        {visibleSteps.map(s => (
           <StepCard key={s.id} step={s} locked={s.locked} onToggle={onToggleStep} onNote={onNoteStep}/>
         ))}
       </div>
 
-      {/* Add step */}
       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <input
-          value={newStep} onChange={e => setNewStep(e.target.value)}
+        <input value={newStep} onChange={e => setNewStep(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && newStep.trim()) { onAddStep(nodeId, newStep.trim()); setNewStep('') } }}
           placeholder="Nouvelle étape..."
-          style={{
-            flex: 1, borderRadius: 8, padding: '8px 12px', fontSize: 13, outline: 'none',
-            background: 'var(--bg2)', border: '1px solid var(--border)', color: 'var(--text)', fontFamily: 'DM Sans, sans-serif',
-          }}
+          style={{ flex: 1, borderRadius: 8, padding: '8px 12px', fontSize: 13, outline: 'none', background: 'var(--bg2)', border: '1px solid var(--border)', color: 'var(--text)', fontFamily: 'DM Sans, sans-serif' }}
         />
         <Btn size="sm" onClick={() => { if (newStep.trim()) { onAddStep(nodeId, newStep.trim()); setNewStep('') } }}>+ Ajouter</Btn>
       </div>
@@ -167,7 +182,7 @@ function Breadcrumb({ items, onOpenSidebar }: { items: string[]; onOpenSidebar: 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
       <button className="md:hidden" onClick={onOpenSidebar}
-        style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'DM Sans', padding: '0 0 0 0', marginRight: 4 }}>
+        style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'DM Sans', marginRight: 4 }}>
         ← Plan
       </button>
       {items.map((b, i) => (
