@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useStore } from './store'
+import { useReviews } from './store/reviews'
+import { ReviewSession } from './components/review/ReviewSession'
+import { StepReviewModal } from './components/review/StepReviewModal'
 import { HomeScreen } from './components/domain/HomeScreen'
 import { TreeSidebar } from './components/tree/TreeSidebar'
 import { NodeDetail, EmptyContent } from './components/tree/NodeDetail'
@@ -9,8 +12,9 @@ import { AddDomainModal, DeleteDomainModal } from './components/domain/DomainMod
 import { AddNodeModal } from './components/tree/AddNodeModal'
 import { ImportModal } from './components/domain/ImportModal'
 import { MenuIcon } from './components/ui'
-import { countDone } from './lib/tree'
-import type { TreeNode } from './types'
+import { countDone, findNode, getBreadcrumb } from './lib/tree'
+import { todayStr } from './lib/srs'
+import type { TreeNode, StepNode } from './types'
 
 export default function App() {
   const {
@@ -28,10 +32,30 @@ export default function App() {
   const [showImport, setShowImport]         = useState(false)
   const [addNodeParent, setAddNodeParent]   = useState<string | null | undefined>(undefined)
 
-  // null = home screen, string = active domain
-  const [view, setView] = useState<'home' | 'domain'>('home')
+  const [view, setView] = useState<'home' | 'domain' | 'review'>('home')
+  const [reviewStepId, setReviewStepId] = useState<string | null>(null)
 
-  useEffect(() => { loadDomains() }, [])
+  const { cards: reviewCards, loadReviews } = useReviews()
+
+  useEffect(() => { loadDomains(); loadReviews() }, [])
+
+  // Compteurs de cartes : par palier, par domaine, et total du jour
+  const { countsByStep, dueByDomain, dueTotal } = useMemo(() => {
+    const today = todayStr()
+    const countsByStep: Record<string, { total: number; due: number }> = {}
+    const dueByDomain: Record<string, number> = {}
+    let dueTotal = 0
+    for (const c of reviewCards) {
+      const e = (countsByStep[c.step_id] ??= { total: 0, due: 0 })
+      e.total++
+      if (c.due_date <= today) {
+        e.due++
+        dueTotal++
+        dueByDomain[c.domain_id] = (dueByDomain[c.domain_id] ?? 0) + 1
+      }
+    }
+    return { countsByStep, dueByDomain, dueTotal }
+  }, [reviewCards])
 
   // Desktop: sidebar always open when in domain view
   useEffect(() => {
@@ -179,7 +203,16 @@ export default function App() {
             domains={domains}
             onSelect={enterDomain}
             onAdd={() => setShowAddDomain(true)}
+            dueTotal={dueTotal}
+            cardTotal={reviewCards.length}
+            dueByDomain={dueByDomain}
+            onStartReview={() => setView('review')}
           />
+        )}
+
+        {/* REVIEW SCREEN */}
+        {view === 'review' && (
+          <ReviewSession domains={domains} onClose={() => setView('home')}/>
         )}
 
         {/* DOMAIN VIEW */}
@@ -225,6 +258,8 @@ export default function App() {
                       onAddStep={(parentId, name) => addStep(activeDomainId!, parentId, name)}
                       onStartSession={id => setSessionNodeId(id)}
                       onOpenSidebar={() => setSidebarOpen(true)}
+                      reviewCounts={countsByStep}
+                      onOpenReviews={id => setReviewStepId(id)}
                     />
                   ) : (
                     <EmptyContent domain={domain} onOpenSidebar={() => setSidebarOpen(true)}/>
@@ -256,6 +291,20 @@ export default function App() {
           onConfirm={() => { removeDomain(deleteDomainId!); goHome() }}
         />
       )}
+      {reviewStepId && domain && (() => {
+        const node = findNode(domain.tree, reviewStepId)
+        if (!node || node.type !== 'step') return null
+        const path = (getBreadcrumb(domain.tree, reviewStepId) ?? []).slice(0, -1)
+        return (
+          <StepReviewModal
+            domain={domain}
+            step={node as StepNode}
+            path={path}
+            cards={reviewCards.filter(c => c.step_id === reviewStepId)}
+            onClose={() => setReviewStepId(null)}
+          />
+        )
+      })()}
       {showImport && domain && (
         <ImportModal
           domainName={domain.name}

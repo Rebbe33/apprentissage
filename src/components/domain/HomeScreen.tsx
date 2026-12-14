@@ -6,9 +6,13 @@ interface Props {
   domains: Domain[]
   onSelect: (id: string) => void
   onAdd: () => void
+  dueTotal?: number                       // cartes à réviser aujourd'hui
+  cardTotal?: number                      // cartes existantes
+  dueByDomain?: Record<string, number>
+  onStartReview?: () => void
 }
 
-export function HomeScreen({ domains, onSelect, onAdd }: Props) {
+export function HomeScreen({ domains, onSelect, onAdd, dueTotal = 0, cardTotal = 0, dueByDomain = {}, onStartReview }: Props) {
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '32px 24px 48px' }}>
       {/* Header */}
@@ -27,6 +31,36 @@ export function HomeScreen({ domains, onSelect, onAdd }: Props) {
         </p>
       </div>
 
+      {/* Révision du jour */}
+      {cardTotal > 0 && onStartReview && (
+        <div style={{ maxWidth: 800, margin: '0 auto 24px' }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
+            padding: '16px 18px', borderRadius: 14,
+            background: dueTotal > 0 ? 'var(--accent-light)' : 'var(--surface)',
+            border: `1px solid ${dueTotal > 0 ? 'var(--accent)' : 'var(--border)'}`,
+          }}>
+            <div style={{ fontSize: 26 }}>{dueTotal > 0 ? '🧠' : '✅'}</div>
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <div style={{ fontFamily: 'Lora, serif', fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>
+                Révision du jour
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>
+                {dueTotal > 0
+                  ? `${dueTotal} carte${dueTotal > 1 ? 's' : ''} à réviser · environ ${Math.max(2, Math.ceil(Math.min(dueTotal, 10) * 0.6))} min`
+                  : "Rien à réviser aujourd'hui, bien joué !"}
+              </div>
+            </div>
+            {dueTotal > 0 && (
+              <button onClick={onStartReview} style={{
+                padding: '9px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                background: 'var(--accent)', color: '#fff', border: 'none', fontFamily: 'DM Sans, sans-serif',
+              }}>Commencer</button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Grid */}
       <div style={{
         maxWidth: 800, margin: '0 auto',
@@ -35,7 +69,7 @@ export function HomeScreen({ domains, onSelect, onAdd }: Props) {
         gap: 16,
       }}>
         {domains.map(domain => (
-          <DomainCard key={domain.id} domain={domain} onClick={() => onSelect(domain.id)}/>
+          <DomainCard key={domain.id} domain={domain} due={dueByDomain[domain.id] ?? 0} onClick={() => onSelect(domain.id)}/>
         ))}
 
         {/* Add card */}
@@ -66,7 +100,7 @@ export function HomeScreen({ domains, onSelect, onAdd }: Props) {
   )
 }
 
-function DomainCard({ domain, onClick }: { domain: Domain; onClick: () => void }) {
+function DomainCard({ domain, onClick, due }: { domain: Domain; onClick: () => void; due: number }) {
   const { done, total } = countDone(domain.tree)
   const pct = total ? Math.round(done / total * 100) : 0
   const allDone = total > 0 && done === total
@@ -100,7 +134,14 @@ function DomainCard({ domain, onClick }: { domain: Domain; onClick: () => void }
       }}/>
 
       {/* Icon */}
-      <div style={{ fontSize: 36, marginBottom: 12, lineHeight: 1 }}>{domain.icon}</div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div style={{ fontSize: 36, lineHeight: 1 }}>{domain.icon}</div>
+        {due > 0 && (
+          <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 20, background: 'var(--accent-light)', color: 'var(--accent)', border: '1px solid var(--border)', whiteSpace: 'nowrap' }}>
+            🧠 {due}
+          </span>
+        )}
+      </div>
 
       {/* Name */}
       <div style={{

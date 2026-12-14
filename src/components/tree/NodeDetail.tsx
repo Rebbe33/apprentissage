@@ -25,9 +25,30 @@ function CopyBtn({ text }: { text: string }) {
   )
 }
 
-function StepCard({ step, locked, onToggle, onNote }: {
+type ReviewInfo = { total: number; due: number }
+
+function ReviewBtn({ info, onClick }: { info?: ReviewInfo; onClick: () => void }) {
+  const total = info?.total ?? 0
+  const due = info?.due ?? 0
+  return (
+    <button onClick={onClick} title="Cartes de révision de ce palier"
+      style={{
+        fontSize: 11, padding: '2px 7px', borderRadius: 5, cursor: 'pointer',
+        fontFamily: 'DM Sans, sans-serif', transition: 'all .2s',
+        color: due > 0 ? 'var(--accent)' : 'var(--text3)',
+        border: `1px solid ${due > 0 ? 'var(--accent)' : 'var(--border)'}`,
+        background: due > 0 ? 'var(--accent-light)' : 'none',
+        fontWeight: due > 0 ? 600 : 400,
+      }}>
+      🧠 {total === 0 ? 'Révisions' : due > 0 ? `${due} à réviser` : `${total} carte${total > 1 ? 's' : ''}`}
+    </button>
+  )
+}
+
+function StepCard({ step, locked, onToggle, onNote, reviewInfo, onOpenReviews }: {
   step: StepNode; locked: boolean
   onToggle: (id: string) => void; onNote: (id: string, note: string) => void
+  reviewInfo?: ReviewInfo; onOpenReviews?: (stepId: string) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [noteVal, setNoteVal] = useState(step.note)
@@ -65,6 +86,7 @@ function StepCard({ step, locked, onToggle, onNote }: {
         <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {locked && <span style={{ fontSize: 10, color: 'var(--text3)' }}>🔒 Étape précédente requise</span>}
           {!locked && <CopyBtn text={step.name}/>}
+          {!locked && onOpenReviews && <ReviewBtn info={reviewInfo} onClick={() => onOpenReviews(step.id)}/>}
           {!locked && !editing && (
             <button onClick={() => { setNoteVal(step.note); setEditing(true) }}
               style={{ fontSize: 11, color: 'var(--text3)', padding: '2px 7px', borderRadius: 5, border: '1px solid var(--border)', cursor: 'pointer', background: 'none', fontFamily: 'DM Sans, sans-serif' }}>
@@ -92,9 +114,11 @@ interface Props {
   onToggleStep: (id: string) => void; onNoteStep: (id: string, note: string) => void
   onAddStep: (parentId: string, name: string) => void; onStartSession: (nodeId: string) => void
   onOpenSidebar: () => void
+  reviewCounts?: Record<string, ReviewInfo>
+  onOpenReviews?: (stepId: string) => void
 }
 
-export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep, onStartSession, onOpenSidebar }: Props) {
+export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep, onStartSession, onOpenSidebar, reviewCounts, onOpenReviews }: Props) {
   const [newStep, setNewStep] = useState('')
   const [hideDone, setHideDone] = useState(false)
   const node = useMemo(() => findNode(domain.tree, nodeId), [domain.tree, nodeId])
@@ -108,7 +132,8 @@ export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep
       <div style={{ flex: 1, overflowY: 'auto', padding: '24px 24px 32px' }}>
         <Breadcrumb items={breadcrumb.slice(0, -1)} onOpenSidebar={onOpenSidebar}/>
         <h1 style={{ fontFamily: 'Lora, serif', fontSize: 22, fontWeight: 600, margin: '8px 0 20px', color: 'var(--text)' }}>{node.name}</h1>
-        <StepCard step={node as StepNode} locked={false} onToggle={onToggleStep} onNote={onNoteStep}/>
+        <StepCard step={node as StepNode} locked={false} onToggle={onToggleStep} onNote={onNoteStep}
+          reviewInfo={reviewCounts?.[node.id]} onOpenReviews={onOpenReviews}/>
       </div>
     )
   }
@@ -162,7 +187,8 @@ export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep
           </div>
         )}
         {visibleSteps.map(s => (
-          <StepCard key={s.id} step={s} locked={s.locked} onToggle={onToggleStep} onNote={onNoteStep}/>
+          <StepCard key={s.id} step={s} locked={s.locked} onToggle={onToggleStep} onNote={onNoteStep}
+            reviewInfo={reviewCounts?.[s.id]} onOpenReviews={onOpenReviews}/>
         ))}
       </div>
 
