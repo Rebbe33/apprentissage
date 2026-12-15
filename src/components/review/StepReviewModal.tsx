@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Modal, ModalTitle, Btn } from '../ui'
 import { useReviews } from '../../store/reviews'
 import {
-  parseCards, buildCoursePrompt, buildCatchupPrompt, daysUntil, todayStr,
+  parseCards, buildCoursePrompt, buildCatchupPrompt, claudeNewChatUrl, daysUntil, todayStr,
   type ReviewCard, type PromptContext,
 } from '../../lib/srs'
 import type { Domain, StepNode } from '../../types'
@@ -24,25 +24,35 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-function CopyPromptBtn({ label, hint, getText }: { label: string; hint: string; getText: () => string }) {
-  const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle')
-  const click = async () => {
+function PromptLauncher({ label, hint, getText }: { label: string; hint: string; getText: () => string }) {
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle')
+  const copy = async () => {
     const ok = await copyText(getText())
-    setState(ok ? 'ok' : 'fail')
-    setTimeout(() => setState('idle'), 2000)
+    setCopied(ok ? 'ok' : 'fail')
+    setTimeout(() => setCopied('idle'), 2000)
   }
   return (
-    <button onClick={click} style={{
-      flex: 1, minWidth: 180, textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
-      background: state === 'ok' ? 'var(--green-light)' : 'var(--bg2)',
-      border: `1px solid ${state === 'ok' ? '#b8d8c4' : 'var(--border)'}`,
-      fontFamily: 'DM Sans, sans-serif', transition: 'all .2s',
-    }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: state === 'ok' ? 'var(--green)' : 'var(--text)' }}>
-        {state === 'ok' ? '✓ Copié !' : state === 'fail' ? '⚠ Copie impossible' : `⎘ ${label}`}
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2, lineHeight: 1.4 }}>{hint}</div>
-    </button>
+    <div style={{ flex: 1, minWidth: 200, display: 'flex', gap: 6 }}>
+      {/* Lien : ouvre une nouvelle conversation Claude avec le prompt prérempli */}
+      <a
+        href={claudeNewChatUrl(getText())}
+        target="_blank" rel="noopener noreferrer"
+        style={{
+          flex: 1, textAlign: 'left', padding: '10px 12px', borderRadius: 10, textDecoration: 'none',
+          background: 'var(--accent-light)', border: '1px solid var(--accent)',
+          fontFamily: 'DM Sans, sans-serif',
+        }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>💬 {label}</div>
+        <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2, lineHeight: 1.4 }}>{hint}</div>
+      </a>
+      {/* Secours : copier le texte (ex. si le lien n'ouvre pas la bonne appli) */}
+      <button onClick={copy} title="Copier le prompt à la place" style={{
+        width: 40, borderRadius: 10, cursor: 'pointer', fontSize: 13,
+        background: copied === 'ok' ? 'var(--green-light)' : 'var(--bg2)',
+        border: `1px solid ${copied === 'ok' ? '#b8d8c4' : 'var(--border)'}`,
+        color: copied === 'ok' ? 'var(--green)' : copied === 'fail' ? 'var(--red)' : 'var(--text3)',
+      }}>{copied === 'ok' ? '✓' : copied === 'fail' ? '!' : '⎘'}</button>
+    </div>
   )
 }
 
@@ -95,19 +105,19 @@ export function StepReviewModal({ domain, step, path, cards, onClose }: Props) {
       <div style={{ marginBottom: 20 }}>
         <div style={sectionLabel}>1 · Faire le cours avec Claude</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <CopyPromptBtn
-            label="Prompt du cours"
+          <PromptLauncher
+            label="Démarrer le cours"
             hint="Nouveau palier : cours interactif puis cartes."
             getText={() => buildCoursePrompt(ctx())}
           />
-          <CopyPromptBtn
-            label="Prompt de rattrapage"
-            hint="Palier déjà étudié : révision express puis cartes."
+          <PromptLauncher
+            label="Rattrapage express"
+            hint="Palier déjà étudié : révision puis cartes."
             getText={() => buildCatchupPrompt(ctx())}
           />
         </div>
         <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 8, lineHeight: 1.5 }}>
-          Colle le prompt dans une conversation avec Claude. À la fin, il te donne un bloc de cartes.
+          Ça ouvre une nouvelle conversation avec le prompt déjà rempli : il ne reste qu'à l'envoyer. À la fin du cours, Claude te donne un bloc de cartes à coller ci-dessous. Le bouton ⎘ copie le prompt à la place.
         </p>
       </div>
 
