@@ -262,3 +262,8 @@ J'ai déjà étudié ce palier il y a un moment et j'en ai sûrement oublié une
 
 ${JSON_RULES}${existing(ctx)}`
 }
+
+/** Lien qui ouvre une NOUVELLE conversation Claude avec le prompt déjà dans la zone de saisie. */
+export function claudeNewChatUrl(prompt: string): string {
+  return 'https://claude.ai/new?q=' + encodeURIComponent(prompt)
+}
