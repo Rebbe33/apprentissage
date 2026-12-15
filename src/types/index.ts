@@ -5,6 +5,7 @@ export interface StepNode {
   type: 'step'
   name: string
   done: boolean
+  doneAt?: string   // AAAA-MM-JJ (Europe/Paris), présent uniquement si done
   note: string
 }
 

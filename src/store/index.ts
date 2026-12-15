@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Domain, TreeNode } from '../types'
-import { updateNode, deleteNode, addNodeUnder, makeId } from '../lib/tree'
+import { updateNode, deleteNode, addNodeUnder, makeId, toggleStepDone } from '../lib/tree'
 import { fetchDomains, createDomain, updateDomain, deleteDomain } from '../lib/supabase'
 
 
@@ -85,7 +85,7 @@ removeDomain: async (id) => {
 
   toggleStep: async (domainId, stepId) => {
     mutate(get, set, domainId, tree =>
-      updateNode(tree, stepId, n => n.type === 'step' ? { ...n, done: !n.done } : n)
+      updateNode(tree, stepId, n => n.type === 'step' ? toggleStepDone(n) : n)
     )
   },
 

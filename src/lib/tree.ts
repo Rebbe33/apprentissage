@@ -2,6 +2,25 @@ import type { TreeNode, GroupNode, StepNode } from '../types'
 
 export const makeId = () => Math.random().toString(36).slice(2, 9)
 
+// ── Date de validation ────────────────────────────────────────────
+
+/** Date du jour AAAA-MM-JJ en heure locale Europe/Paris (et non UTC). */
+export function todayParis(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date())
+}
+
+/** Bascule un pas : ajoute doneAt en cochant, le supprime en décochant. */
+export function toggleStepDone(step: StepNode): StepNode {
+  if (step.done) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { doneAt, ...rest } = step
+    return { ...rest, done: false }
+  }
+  return { ...step, done: true, doneAt: todayParis() }
+}
+
 // ── Traversal ─────────────────────────────────────────────────────
 
 export function allSteps(nodes: TreeNode[]): StepNode[] {
