@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useStore } from './store'
 import { useReviews } from './store/reviews'
 import { ReviewSession } from './components/review/ReviewSession'
@@ -13,6 +13,7 @@ import { AddNodeModal } from './components/tree/AddNodeModal'
 import { ImportModal } from './components/domain/ImportModal'
 import { MenuIcon } from './components/ui'
 import { countDone, findNode, getBreadcrumb } from './lib/tree'
+import { readDeepLink, clearDeepLink } from './lib/deepLink'
 import { todayStr } from './lib/srs'
 import type { TreeNode, StepNode } from './types'
 
@@ -37,7 +38,49 @@ export default function App() {
 
   const { cards: reviewCards, loadReviews } = useReviews()
 
-  useEffect(() => { loadDomains(); loadReviews() }, [])
+  // Lien profond (?view=reviews ou ?domain=…&group=…&step=…) : lu une seule fois au démarrage,
+  // appliqué quand les données sont chargées, puis retiré de l'adresse.
+  const deepLink = useRef(readDeepLink())
+  const [highlightStepId, setHighlightStepId] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([loadDomains(), loadReviews()]).then(() => {
+      if (cancelled) return
+      const link = deepLink.current
+      deepLink.current = null
+      if (!link) return
+      clearDeepLink()
+
+      if (link.view === 'reviews') { setView('review'); return }
+      if (!link.domain) return
+
+      const d = useStore.getState().domains.find(x => x.id === link.domain)
+      if (!d) return
+      enterDomain(d.id)
+
+      if (!link.group) return
+      const g = findNode(d.tree, link.group)
+      if (!g || g.type !== 'group') return
+      if (link.step) {
+        const st = findNode(g.children, link.step)
+        if (!st || st.type !== 'step') return       // pas introuvable : on ouvre simplement le cours
+        setSelectedNodeId(g.id)
+        setHighlightStepId(st.id)
+      } else {
+        setSelectedNodeId(g.id)
+      }
+    })
+    return () => { cancelled = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // La mise en évidence disparaît d'elle-même
+  useEffect(() => {
+    if (!highlightStepId) return
+    const t = setTimeout(() => setHighlightStepId(null), 5000)
+    return () => clearTimeout(t)
+  }, [highlightStepId])
 
   // Compteurs de cartes : par palier, par domaine, et total du jour
   const { countsByStep, dueByDomain, dueTotal } = useMemo(() => {
@@ -249,6 +292,7 @@ export default function App() {
                       onOpenSidebar={() => setSidebarOpen(true)}
                       reviewCounts={countsByStep}
                       onOpenReviews={id => setReviewStepId(id)}
+                      highlightStepId={highlightStepId}
                     />
                   ) : (
                     <EmptyContent domain={domain} onOpenSidebar={() => setSidebarOpen(true)}/>

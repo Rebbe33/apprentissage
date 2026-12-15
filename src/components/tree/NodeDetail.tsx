@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Btn, ModeBadge, ProgressBar, CheckIcon } from '../ui'
 import { findNode, getBreadcrumb, countDone, getStepsForSession } from '../../lib/tree'
 import type { Domain, GroupNode, StepNode } from '../../types'
@@ -45,8 +45,8 @@ function ReviewBtn({ info, onClick }: { info?: ReviewInfo; onClick: () => void }
   )
 }
 
-function StepCard({ step, locked, onToggle, onNote, reviewInfo, onOpenReviews }: {
-  step: StepNode; locked: boolean
+function StepCard({ step, locked, onToggle, onNote, reviewInfo, onOpenReviews, highlight }: {
+  step: StepNode; locked: boolean; highlight?: boolean
   onToggle: (id: string) => void; onNote: (id: string, note: string) => void
   reviewInfo?: ReviewInfo; onOpenReviews?: (stepId: string) => void
 }) {
@@ -54,9 +54,10 @@ function StepCard({ step, locked, onToggle, onNote, reviewInfo, onOpenReviews }:
   const [noteVal, setNoteVal] = useState(step.note)
 
   return (
-    <div style={{
-      borderRadius: 10, padding: '13px 15px', display: 'flex', gap: 12, transition: 'all .15s',
-      background: 'var(--surface)',
+    <div id={`step-${step.id}`} style={{
+      borderRadius: 10, padding: '13px 15px', display: 'flex', gap: 12, transition: 'all .3s',
+      background: highlight ? 'var(--accent-light)' : 'var(--surface)',
+      boxShadow: highlight ? '0 0 0 3px var(--accent)' : 'none',
       border: `1px solid ${step.done ? '#b8d8c4' : 'var(--border)'}`,
       opacity: locked ? 0.45 : 1,
     }}>
@@ -116,12 +117,22 @@ interface Props {
   onOpenSidebar: () => void
   reviewCounts?: Record<string, ReviewInfo>
   onOpenReviews?: (stepId: string) => void
+  highlightStepId?: string | null
 }
 
-export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep, onStartSession, onOpenSidebar, reviewCounts, onOpenReviews }: Props) {
+export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep, onStartSession, onOpenSidebar, reviewCounts, onOpenReviews, highlightStepId }: Props) {
   const [newStep, setNewStep] = useState('')
   const [hideDone, setHideDone] = useState(false)
   const node = useMemo(() => findNode(domain.tree, nodeId), [domain.tree, nodeId])
+
+  // Lien profond : fait défiler jusqu'au pas mis en évidence
+  useEffect(() => {
+    if (!highlightStepId) return
+    const t = setTimeout(() => {
+      document.getElementById(`step-${highlightStepId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 100)
+    return () => clearTimeout(t)
+  }, [highlightStepId, nodeId])
 
   if (!node) return <EmptyContent domain={domain} onOpenSidebar={onOpenSidebar}/>
 
@@ -188,7 +199,8 @@ export function NodeDetail({ domain, nodeId, onToggleStep, onNoteStep, onAddStep
         )}
         {visibleSteps.map(s => (
           <StepCard key={s.id} step={s} locked={s.locked} onToggle={onToggleStep} onNote={onNoteStep}
-            reviewInfo={reviewCounts?.[s.id]} onOpenReviews={onOpenReviews}/>
+            reviewInfo={reviewCounts?.[s.id]} onOpenReviews={onOpenReviews}
+            highlight={s.id === highlightStepId}/>
         ))}
       </div>
 
