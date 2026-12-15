@@ -14,11 +14,11 @@ interface Props {
 
 export function HomeScreen({ domains, onSelect, onAdd, dueTotal = 0, cardTotal = 0, dueByDomain = {}, onStartReview }: Props) {
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '32px 24px 48px' }}>
+    <div className="home-pad" style={{ flex: 1, overflowY: 'auto', minWidth: 0 }}>
       {/* Header */}
       <div style={{ maxWidth: 800, margin: '0 auto 32px' }}>
-        <h1 style={{
-          fontFamily: 'Lora, serif', fontSize: 28, fontWeight: 600,
+        <h1 className="home-title" style={{
+          fontFamily: 'Lora, serif', fontWeight: 600,
           color: 'var(--text)', marginBottom: 6,
         }}>
           Mes domaines
@@ -62,18 +62,13 @@ export function HomeScreen({ domains, onSelect, onAdd, dueTotal = 0, cardTotal =
       )}
 
       {/* Grid */}
-      <div style={{
-        maxWidth: 800, margin: '0 auto',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-        gap: 16,
-      }}>
+      <div className="home-grid" style={{ maxWidth: 800, margin: '0 auto' }}>
         {domains.map(domain => (
           <DomainCard key={domain.id} domain={domain} due={dueByDomain[domain.id] ?? 0} onClick={() => onSelect(domain.id)}/>
         ))}
 
         {/* Add card */}
-        <button onClick={onAdd} style={{
+        <button onClick={onAdd} className="dcard-add" style={{
           borderRadius: 16, padding: '28px 20px',
           border: '2px dashed var(--border2)',
           background: 'transparent', cursor: 'pointer',
@@ -106,12 +101,12 @@ function DomainCard({ domain, onClick, due }: { domain: Domain; onClick: () => v
   const allDone = total > 0 && done === total
 
   return (
-    <button onClick={onClick} style={{
-      borderRadius: 16, padding: '24px 20px',
+    <button onClick={onClick} className="dcard" style={{
+      borderRadius: 16, minWidth: 0,
       background: 'var(--surface)',
       border: '1px solid var(--border)',
       cursor: 'pointer', textAlign: 'left',
-      transition: 'all .2s', minHeight: 180,
+      transition: 'all .2s',
       display: 'flex', flexDirection: 'column', gap: 0,
       boxShadow: '0 1px 3px rgba(44,40,32,0.06)',
     }}
@@ -127,7 +122,7 @@ function DomainCard({ domain, onClick, due }: { domain: Domain; onClick: () => v
       }}
     >
       {/* Color bar top */}
-      <div style={{
+      <div className="dcard-bar" style={{
         height: 3, borderRadius: 2, background: domain.color,
         width: `${pct}%`, minWidth: total > 0 ? 4 : 0,
         marginBottom: 20, transition: 'width .4s',
@@ -135,7 +130,7 @@ function DomainCard({ domain, onClick, due }: { domain: Domain; onClick: () => v
 
       {/* Icon */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-        <div style={{ fontSize: 36, lineHeight: 1 }}>{domain.icon}</div>
+        <div className="dcard-icon" style={{ lineHeight: 1 }}>{domain.icon}</div>
         {due > 0 && (
           <span style={{ fontSize: 10, fontWeight: 600, padding: '3px 8px', borderRadius: 20, background: 'var(--accent-light)', color: 'var(--accent)', border: '1px solid var(--border)', whiteSpace: 'nowrap' }}>
             🧠 {due}
@@ -144,15 +139,15 @@ function DomainCard({ domain, onClick, due }: { domain: Domain; onClick: () => v
       </div>
 
       {/* Name */}
-      <div style={{
-        fontFamily: 'Lora, serif', fontSize: 16, fontWeight: 600,
+      <div className="dcard-name" style={{
+        fontFamily: 'Lora, serif', fontWeight: 600,
         color: 'var(--text)', marginBottom: 'auto', lineHeight: 1.3,
       }}>
         {domain.name}
       </div>
 
       {/* Stats */}
-      <div style={{ marginTop: 20 }}>
+      <div style={{ marginTop: 14 }}>
         {total === 0 ? (
           <span style={{ fontSize: 11, color: 'var(--text3)' }}>Aucune étape</span>
         ) : allDone ? (

@@ -103,27 +103,28 @@ export default function App() {
   return (
     <>
       {/* ── TOPBAR ─────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px',
-        height: 52, flexShrink: 0,
+      <div className="topbar" style={{
+        display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px',
+        height: 52, flexShrink: 0, minWidth: 0,
         background: 'var(--surface)', borderBottom: '1px solid var(--border)',
       }}>
         {/* Hamburger on mobile in domain view */}
         {view === 'domain' && domain && (
-          <button className="md:hidden" onClick={() => setSidebarOpen(o => !o)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', display: 'flex', alignItems: 'center', padding: 4 }}>
+          <button className="md:hidden burger" onClick={() => setSidebarOpen(o => !o)} aria-label="Ouvrir le plan"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, flexShrink: 0 }}>
             <MenuIcon/>
           </button>
         )}
 
         {/* Logo / back button */}
         {view === 'domain' ? (
-          <button onClick={goHome} style={{
-            display: 'flex', alignItems: 'center', gap: 8,
+          <button onClick={goHome} aria-label="Retour à l'accueil" style={{
+            display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
             background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'DM Sans',
+            minHeight: 36, padding: '0 4px',
           }}>
-            <span style={{ fontSize: 13, color: 'var(--text3)' }}>←</span>
-            <span style={{ fontFamily: 'Lora, serif', fontWeight: 600, fontSize: 17, color: 'var(--text)', letterSpacing: -.3 }}>
+            <span style={{ fontSize: 16, color: 'var(--text2)' }}>←</span>
+            <span className="topbar-word" style={{ fontFamily: 'Lora, serif', fontWeight: 600, fontSize: 17, color: 'var(--text)', letterSpacing: -.3 }}>
               Skill<span style={{ color: 'var(--accent)' }}>Forge</span>
             </span>
           </button>
@@ -141,15 +142,15 @@ export default function App() {
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8,
               background: 'var(--bg2)', border: '1px solid var(--border)',
-              borderRadius: 20, padding: '4px 12px 4px 8px', flexShrink: 0,
+              borderRadius: 20, padding: '4px 12px 4px 8px', minWidth: 0, flexShrink: 1,
             }}>
-              <span style={{ fontSize: 14 }}>{domain.icon}</span>
-              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap' }}>{domain.name}</span>
+              <span style={{ fontSize: 14, flexShrink: 0 }}>{domain.icon}</span>
+              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{domain.name}</span>
               {total > 0 && (
-                <span style={{ fontSize: 11, color: 'var(--text3)', whiteSpace: 'nowrap' }}>{done}/{total}</span>
+                <span style={{ fontSize: 11, color: 'var(--text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{done}/{total}</span>
               )}
               {total > 0 && (
-                <div style={{ width: 40, height: 3, borderRadius: 2, background: 'var(--surface3)', overflow: 'hidden', flexShrink: 0 }}>
+                <div className="hide-xs" style={{ width: 40, height: 3, borderRadius: 2, background: 'var(--surface3)', overflow: 'hidden', flexShrink: 0 }}>
                   <div style={{ height: '100%', width: `${pct}%`, background: domain.color, borderRadius: 2, transition: 'width .4s' }}/>
                 </div>
               )}
@@ -157,38 +158,25 @@ export default function App() {
           )
         })()}
 
+        <div style={{ flex: 1, minWidth: 0 }}/>
+
         {/* Global session button — only in domain view */}
         {view === 'domain' && domain && domain.tree.length > 0 && (
           <button onClick={() => { setGlobalSession(true); setSessionNodeId(null); setSelectedNodeId(null) }}
+            aria-label="Séance globale"
             style={{
-              marginLeft: 'auto', padding: '7px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600,
+              padding: '7px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, flexShrink: 0,
               background: globalSession ? domain.color : 'var(--accent-light)',
               border: `1px solid ${domain.color}`,
               color: globalSession ? '#fff' : domain.color,
               cursor: 'pointer', fontFamily: 'DM Sans', transition: 'all .15s', whiteSpace: 'nowrap',
             }}>
-            ✦ Séance globale
-          </button>
-        )}
-
-        {/* Delete button for current domain */}
-        {view === 'domain' && domain && (
-          <button onClick={() => setDeleteDomainId(domain.id)}
-            style={{
-              marginLeft: view === 'domain' && domain.tree.length > 0 ? 0 : 'auto',
-              padding: '6px 10px', borderRadius: 8, fontSize: 11,
-              background: 'transparent', border: '1px solid var(--border)',
-              color: 'var(--text3)', cursor: 'pointer', fontFamily: 'DM Sans',
-              transition: 'all .15s', flexShrink: 0,
-            }}
-            onMouseEnter={e => { e.currentTarget.style.color = 'var(--red)'; e.currentTarget.style.borderColor = 'var(--red)' }}
-            onMouseLeave={e => { e.currentTarget.style.color = 'var(--text3)'; e.currentTarget.style.borderColor = 'var(--border)' }}>
-            Supprimer
+            ✦<span className="hide-xs"> Séance globale</span>
           </button>
         )}
 
         {error && (
-          <div style={{ fontSize: 11, padding: '4px 10px', borderRadius: 6, background: 'var(--red-light)', color: 'var(--red)', border: '1px solid #f0c0bb', marginLeft: 'auto' }}>
+          <div style={{ fontSize: 11, padding: '4px 10px', borderRadius: 6, background: 'var(--red-light)', color: 'var(--red)', border: '1px solid #f0c0bb', maxWidth: '40%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             ⚠ {error}
           </div>
         )}
@@ -233,6 +221,7 @@ export default function App() {
                   onDelete={nodeId => { removeNode(activeDomainId!, nodeId); if (selectedNodeId === nodeId) setSelectedNodeId(null) }}
                   onToggleMode={nodeId => toggleMode(activeDomainId!, nodeId)}
                   onImport={() => setShowImport(true)}
+                  onDeleteDomain={() => setDeleteDomainId(domain.id)}
                 />
 
                 <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>

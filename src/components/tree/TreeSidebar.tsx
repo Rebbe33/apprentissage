@@ -26,7 +26,7 @@ function TreeNodeComp({ node, depth, selectedId, domainColor, onSelect, onAdd, o
       <div
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        onClick={() => { onSelect(node.id); if (isGroup) setExpanded(e => !e) }}
+        onClick={() => { onSelect(node.id); if (isGroup && !expanded) setExpanded(true) }}
         style={{
           display: 'flex', alignItems: 'center', gap: 0,
           padding: '5px 8px', borderRadius: 8, cursor: 'pointer',
@@ -36,7 +36,8 @@ function TreeNodeComp({ node, depth, selectedId, domainColor, onSelect, onAdd, o
         }}
       >
         {/* Arrow */}
-        <div style={{ width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--text3)', visibility: isGroup ? 'visible' : 'hidden' }}>
+        <div onClick={e => { if (isGroup) { e.stopPropagation(); setExpanded(x => !x) } }}
+          style={{ width: 28, height: 28, margin: '-5px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, color: 'var(--text3)', visibility: isGroup ? 'visible' : 'hidden', cursor: 'pointer' }}>
           <ChevronIcon expanded={expanded}/>
         </div>
 
@@ -62,21 +63,21 @@ function TreeNodeComp({ node, depth, selectedId, domainColor, onSelect, onAdd, o
         )}
 
         {/* Actions */}
-        {hovered && (
+        {(hovered || isSelected) && (
           <div style={{ display: 'flex', gap: 2, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
             {isGroup && (
               <>
                 <button onClick={() => onAdd(node.id)} title="Ajouter un enfant"
-                  style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 14, color: 'var(--text3)', cursor: 'pointer', background: 'none', border: 'none', transition: 'color .1s' }}>+</button>
+                  style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 14, color: 'var(--text3)', cursor: 'pointer', background: 'none', border: 'none', transition: 'color .1s' }}>+</button>
                 <button onClick={() => onToggleMode(node.id)} title={`Mode: ${(node as GroupNode).mode}`}
-                  style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 11, cursor: 'pointer', background: 'none', border: 'none',
+                  style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 11, cursor: 'pointer', background: 'none', border: 'none',
                     color: (node as GroupNode).mode === 'sequential' ? 'var(--sequential)' : 'var(--random)' }}>
                   {(node as GroupNode).mode === 'sequential' ? '↓' : '⚡'}
                 </button>
               </>
             )}
             <button onClick={() => onDelete(node.id)} title="Supprimer"
-              style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 13, color: 'var(--red)', cursor: 'pointer', background: 'none', border: 'none' }}>×</button>
+              style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, fontSize: 13, color: 'var(--red)', cursor: 'pointer', background: 'none', border: 'none' }}>×</button>
           </div>
         )}
       </div>
@@ -105,9 +106,10 @@ interface SidebarProps {
   onDelete: (id: string) => void
   onToggleMode: (id: string) => void
   onImport: () => void
+  onDeleteDomain: () => void
 }
 
-export function TreeSidebar({ domain, selectedId, isOpen, onClose, onSelect, onAddRoot, onAddChild, onDelete, onToggleMode, onImport }: SidebarProps) {
+export function TreeSidebar({ domain, selectedId, isOpen, onClose, onSelect, onAddRoot, onAddChild, onDelete, onToggleMode, onImport, onDeleteDomain }: SidebarProps) {
   return (
     <>
       {/* Overlay on mobile */}
@@ -163,6 +165,17 @@ export function TreeSidebar({ domain, selectedId, isOpen, onClose, onSelect, onA
               onSelect={id => { onSelect(id); onClose() }}
               onAdd={onAddChild} onDelete={onDelete} onToggleMode={onToggleMode}/>
           ))}
+        </div>
+
+        {/* Footer : suppression du domaine (sorti de la barre du haut) */}
+        <div style={{ padding: '10px 14px', borderTop: '1px solid var(--border)', flexShrink: 0 }}>
+          <button onClick={onDeleteDomain}
+            style={{ width: '100%', padding: '8px 10px', borderRadius: 8, fontSize: 12, background: 'transparent',
+              border: '1px solid var(--border)', color: 'var(--text3)', cursor: 'pointer', fontFamily: 'DM Sans, sans-serif' }}
+            onMouseEnter={e => { e.currentTarget.style.color = 'var(--red)'; e.currentTarget.style.borderColor = 'var(--red)' }}
+            onMouseLeave={e => { e.currentTarget.style.color = 'var(--text3)'; e.currentTarget.style.borderColor = 'var(--border)' }}>
+            Supprimer ce domaine
+          </button>
         </div>
       </div>
     </>

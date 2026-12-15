@@ -80,12 +80,14 @@ export function Modal({ onClose, children, wide = false }: { onClose: () => void
       onClick={onClose}
     >
       <div
-        className="w-full sm:w-auto rounded-t-2xl sm:rounded-2xl overflow-y-auto"
+        className="modal-box w-full sm:w-auto rounded-t-2xl sm:rounded-2xl overflow-y-auto"
         style={{
           background: 'var(--surface)',
           border: '1px solid var(--border)',
           padding: '28px 24px',
-          maxHeight: '85dvh',
+          maxHeight: '88dvh',
+          minWidth: 0,
+          overflowX: 'hidden',
           width: wide ? 560 : 420,
           maxWidth: '100%',
           boxShadow: '0 8px 32px rgba(44,40,32,0.15)',

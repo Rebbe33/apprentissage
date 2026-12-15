@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
-
 :root {
   --bg: #f5f0e8;
   --bg2: #ede8df;
@@ -31,15 +29,49 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+html { width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+
 body {
   background: var(--bg);
   color: var(--text);
   font-family: 'DM Sans', sans-serif;
   height: 100vh;
+  width: 100%;
+  max-width: 100vw;
   overflow: hidden;
 }
 
-#root { height: 100vh; display: flex; flex-direction: column; }
+#root { height: 100vh; width: 100%; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+#root > * { min-width: 0; }
+
+/* Les longs textes (noms d'étapes…) ne doivent jamais élargir la page */
+button, h1, h2, h3, p, span, div { overflow-wrap: anywhere; }
+/* 16px minimum dans les champs : évite le zoom automatique d'iOS au focus */
+@media (max-width: 768px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* ── Barre du haut ── */
+@media (max-width: 640px) { .topbar-word { display: none; } }
+@media (max-width: 520px) { .hide-xs { display: none !important; } }
+
+/* ── Accueil : grille de cartes ── */
+.home-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.home-pad { padding: 32px 24px 48px; }
+.home-title { font-size: 28px; }
+.dcard { padding: 24px 20px; min-height: 180px; }
+.dcard-icon { font-size: 36px; }
+.dcard-name { font-size: 16px; }
+@media (max-width: 640px) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .home-pad { padding: 18px 14px 40px; }
+  .home-title { font-size: 24px; }
+  .dcard { padding: 14px 12px 12px; min-height: 128px; border-radius: 14px !important; }
+  .dcard-bar { margin-bottom: 10px !important; }
+  .dcard-icon { font-size: 28px; }
+  .dcard-name { font-size: 14px; }
+  .dcard-add { min-height: 128px !important; padding: 14px 12px !important; }
+}
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -50,3 +82,11 @@ body {
   body { overflow: hidden; }
   #root { height: 100dvh; }
 }
+
+/* ── Fenêtres : plein écran en bas sur téléphone ── */
+@media (max-width: 639px) {
+  .modal-box { padding: 20px 16px calc(20px + env(safe-area-inset-bottom)) !important; width: 100% !important; max-width: 100% !important; }
+}
+
+/* Le hamburger a un display inline : on force le masquage sur grand écran */
+@media (min-width: 768px) { .burger { display: none !important; } }
